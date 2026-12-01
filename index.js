@@ -96,7 +96,8 @@ const RULES = {
 5. 分组底色、图例、编号等第二层结构由第一层元素算出（包围盒 + 间隙中点），不要另写一套坐标。
 6. 文本先量后放：字号与文案定下后先估宽度，超宽就换行、缩字号或改短，不允许溢出压到相邻元素。
 7. 适配与留白按完整绘制外延算，不按中心/锚点算：ECharts graph 的 left/right/top/bottom 只适配「节点中心包围盒」，每个节点还会向四周伸出半个 symbolSize（乘适配缩放）——四边必须再预留这段外延，否则两端节点被画布裁掉；箭头、悬挑标签、图例同样计入外延。min-width 加横向滚动救不了画布内裁切。做法：在完整外延的四角放 symbolSize:0 的透明锚点节点，让适配包围盒等于整张图的外延；渲染后用 dataToPoint 复核每个节点矩形落在画布内。
-8. 数据标签不得互相重叠或压住数值：多系列共享同一坐标点时只保留一个数值标签；标注（如「采用」）与数值标签沿垂直方向错开至少一个字高，生成后按像素核算间距。`,
+8. 数据标签不得互相重叠或压住数值：多系列共享同一坐标点时只保留一个数值标签；标注（如「采用」）与数值标签沿垂直方向错开至少一个字高，生成后按像素核算间距。柱顶数值标签不得与折线圆点重合、折线数值标签不得被折线段穿过；冲突时改 insideTop 或逐点改 position，逐项按像素核算。
+9. 结构图边标签默认落在「源节点中心→箭头裁剪终点」的中点，可能压进源节点边框；生成后按实际渲染矩形核算边标签与所有节点不重叠，必要时用 position/distance 显式定位。`,
       html: `### HTML 交付（用户要文件，或图需要交互时）
 - 单个自包含 HTML：内联 CSS/JS，浏览器直接打开；图表用 ECharts 等成熟库，CDN 引入。
 - 一屏一图，图题在图下方独立成段；主色不超过 3 种，深色文字浅底，中文排版可读。
@@ -188,7 +189,8 @@ const RULES = {
 5. Second-layer structure (group backgrounds, legends, numbering) is computed from first-layer elements (bounding box plus gap midpoints), never from a second set of coordinates.
 6. Measure text before placing it: with the size and copy fixed, estimate the width first; if it overflows, wrap, shrink or shorten — never let it bleed into a neighbour.
 7. Compute fit and margins from the full drawn extent, never from centers/anchors: ECharts graph left/right/top/bottom only fits the bounding box of node CENTERS, and every node still protrudes half a symbolSize (times the fit scale) on each side — reserve that overhang on all four sides or the end nodes get clipped by the canvas; arrowheads, overhanging labels and legends count toward the extent too. min-width plus horizontal scrolling cannot recover pixels clipped inside the canvas. Recipe: place transparent anchor nodes with symbolSize:0 at the four corners of the full extent so the fitted bounding box equals the whole drawing, then re-check every node rect via dataToPoint after rendering.
-8. Data labels must not overlap each other or cover values: when several series share one coordinate, keep a single value label; offset annotations (e.g. "adopted") from value labels vertically by at least one font height, and verify the pixel gap after generation.`,
+8. Data labels must not overlap each other or cover values: when several series share one coordinate, keep a single value label; offset annotations (e.g. "adopted") from value labels vertically by at least one font height, and verify the pixel gap after generation. A bar-top value label must not collide with the line's symbol, and a line value label must not be crossed by the line segment; on conflict switch to insideTop or a per-point position, and verify each item in pixels.
+9. A structure diagram's edge label defaults to the midpoint of source-center → arrow-clipped end, which can land inside the source node; after rendering, check the actual label rect against every node rect and reposition explicitly with position/distance when needed.`,
       html: `### HTML delivery (the user wants a file, or the visual must be interactive)
 - One self-contained HTML file: inline CSS/JS, opens directly in a browser; charts from a mature library such as ECharts over CDN.
 - One visual per screen, caption below the figure as its own paragraph; at most three main colors, dark text on a light background, readable CJK typography.
