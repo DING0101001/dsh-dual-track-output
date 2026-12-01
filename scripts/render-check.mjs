@@ -8,6 +8,7 @@ for (const heading of [
   '### 必须出图的场景（命中其一即出图）',
   '### 图表选型',
   '### 每张图的硬性要求',
+  '### 公式：一律 LaTeX 渲染',
   '### 图表尺寸与图文排版（硬性指标，违反即返工）',
   '### 构图几何：不重叠、不出界，连线落在边框上',
   '### HTML 交付（用户要文件，或图需要交互时）',
@@ -30,14 +31,23 @@ assert.ok(zh.includes('并排只允许出现在 HTML 交付里'), 'zh rules keep
 assert.ok(zh.includes('next = prev + size + gap'), 'zh geometry block keeps the layout-constant rule')
 assert.ok(zh.includes('完整外延'), 'zh self-check covers the full drawn extent')
 assert.ok(zh.includes('节点中心包围盒'), 'zh geometry warns about ECharts center-only fit')
+assert.ok(zh.includes('所有坐标均为有限数值'), 'zh self-check requires finite coordinates')
+assert.ok(zh.includes('透明锚点节点'), 'zh geometry gives the anchor recipe for full-extent fit')
+assert.ok(zh.includes('数据标签不得互相重叠'), 'zh geometry forbids overlapping data labels')
+assert.ok(zh.includes('双 y 轴必须共用横网格线'), 'zh layout requires dual axes to share gridlines')
+assert.ok(zh.includes('禁止用 Unicode 上下标字符'), 'zh math block forbids Unicode-faked formulas')
+assert.ok(zh.includes('D^{1}_{t-1}'), 'zh math block shows the LaTeX form')
+assert.ok(zh.includes('不加 § 等前缀符号'), 'zh html block forbids section-sign prefixes')
+assert.ok(zh.includes('图题在图下方独立成段'), 'zh html block keeps captions below')
 assert.ok(zh.includes('被画布或容器裁切'), 'zh red line rejects clipped elements')
 assert.ok(zh.trimEnd().endsWith('- 一句话能说清的不配图。'), 'zh ends with the last red line')
 
-const trimmed = renderSection({ blocks: { html: false, fallback: false, layout: false, geometry: false } })
+const trimmed = renderSection({ blocks: { html: false, fallback: false, layout: false, geometry: false, math: false } })
 assert.ok(!trimmed.includes('### HTML 交付'), 'html block can be switched off')
 assert.ok(!trimmed.includes('### 降级'), 'fallback block can be switched off')
 assert.ok(!trimmed.includes('### 图表尺寸与图文排版'), 'layout block can be switched off')
 assert.ok(!trimmed.includes('### 构图几何'), 'geometry block can be switched off')
+assert.ok(!trimmed.includes('### 公式'), 'math block can be switched off')
 assert.ok(trimmed.includes('### 红线'), 'remaining blocks stay')
 
 const en = renderSection({ language: 'en' })
@@ -52,6 +62,12 @@ assert.ok(en.includes('is rework — lay it out again'), 'en red line rejects a 
 assert.ok(en.includes('### Composition geometry: no overlaps, no overflow, connectors stop on borders'), 'en geometry block')
 assert.ok(en.includes('full drawn extent'), 'en self-check covers the full drawn extent')
 assert.ok(en.includes('node CENTERS'), 'en geometry warns about ECharts center-only fit')
+assert.ok(en.includes('### Formulas: always rendered LaTeX'), 'en math block')
+assert.ok(en.includes('every coordinate is a finite number'), 'en self-check requires finite coordinates')
+assert.ok(en.includes('transparent anchor nodes'), 'en geometry gives the anchor recipe')
+assert.ok(en.includes('Data labels must not overlap'), 'en geometry forbids overlapping data labels')
+assert.ok(en.includes('share the horizontal gridlines'), 'en layout requires dual axes to share gridlines')
+assert.ok(en.includes('no § or similar prefixes'), 'en html block forbids section-sign prefixes')
 assert.ok(en.includes('clipped by the canvas or container'), 'en red line rejects clipped elements')
 
 const appended = renderSection({ append: 'Use the team template.' })

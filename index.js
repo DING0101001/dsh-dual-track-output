@@ -19,7 +19,7 @@ const DEFAULT_ORDER = 9000
 const DEFAULT_SECTION = 'output:dual-track'
 
 /** Block keys, in rendering order. Each one is independently switchable. */
-const BLOCK_KEYS = ['structure', 'triggers', 'charts', 'figure', 'layout', 'geometry', 'html', 'fallback', 'redlines']
+const BLOCK_KEYS = ['structure', 'triggers', 'charts', 'figure', 'math', 'layout', 'geometry', 'html', 'fallback', 'redlines']
 
 const RULES = {
   zh: {
@@ -47,6 +47,11 @@ const RULES = {
 - 图题写在图的下方，单独成段；不写在图上方，也不烧进图片里。
 - 图例、坐标轴与口径说明齐全；宽度自适应，图中数据必须与正文一致。
 - 没有真实数据时显式标注「示意/假设数据」，禁止编造精确数值。`,
+      math: `### 公式：一律 LaTeX 渲染
+1. 公式必须以 LaTeX 书写并真正渲染：HTML 交付用 KaTeX/MathJax（CDN 引入，带加载失败回退与可见提示）；Markdown 用 $…$ / $$…$$，环境不支持时降级为代码块并说明。
+2. 禁止用 Unicode 上下标字符或裸文本拼公式（如 D¹_{t−1}、A′_f、x²）：上下标、分式、根号、集合与希腊字母一律走 LaTeX（D^{1}_{t-1}、A'_f）。
+3. 正文里的变量用行内公式定界符包裹，不用 <sub>/<sup> 手拼；独立公式用 display 模式，编号（式n）放在行尾。
+4. 渲染后自检：页面无残留未渲染的定界符、无渲染报错；每条公式都能被解析（可用 katex.renderToString 预校验）。`,
       layout: `### 图表尺寸与图文排版（硬性指标，违反即返工）
 **尺寸底线**
 1. 每个图表容器占满内容区整行宽度，禁止放进多列卡片栅格；并排只允许出现在 HTML 交付里，且每张 ≥520px，正文 Markdown 一律单列（见「图与图题的排版」）。
@@ -79,18 +84,23 @@ const RULES = {
 20. 图题与读图要点一律写在图的**下方**，单独成段；图与图题之间空一行，不写在图上方、不烧进图片里。
 21. 图片必须独占一段：图前、图后各留一个空行。禁止图片与说明文字同段——同段会把文字挤到图的右侧或下方，图也占不满整行。
 22. 禁止用表格把两张图并排（单元格里的图占不满整行，窄屏会一张在右、一张在下）；要对照就上下单列，各自独立成段。
-23. 多图按图1、图2…逐段排开，一段一图；HTML 里用 figure + figcaption，figcaption 放在 img 之后。`,
+23. 多图按图1、图2…逐段排开，一段一图；HTML 里用 figure + figcaption，figcaption 放在 img 之后。
+
+**双轴与刻度**
+24. 双 y 轴必须共用横网格线：两轴显式设定 min/max/interval 且分段数相同，右轴每个刻度值都落在左轴网格线上，禁止只靠默认 splitNumber 碰运气；生成后数值验证两轴刻度像素位置重合（误差 ≤0.5px）。`,
       geometry: `### 构图几何：不重叠、不出界，连线落在边框上
 1. 同类元素只给「尺寸 + 最小间距」两个常量，位置循环累加推出（next = prev + size + gap），禁止逐个手写坐标——重叠就藏在某个手写的数字里。
-2. 生成后立即自检：任意两个元素间距 ≥ 设定值、文本宽度 ≤ 容器宽度、所有元素的完整外延（含符号半宽、箭头、标签）落在画布/容器内；把检查写成断言或脚本，失败就报错重排，不要靠肉眼看图。
+2. 生成后立即自检：所有坐标均为有限数值（防漏传参数把颜色当坐标）、任意两个元素间距 ≥ 设定值、文本宽度 ≤ 容器宽度、所有元素的完整外延（含符号半宽、箭头、标签）落在画布/容器内；把检查写成断言或脚本，失败就报错重排，不要靠肉眼看图。
 3. 连线终点由目标框的 x/y/w/h 反推：从左侧进入取 x，从上/下进入取 y；多路汇入同一面时入点错开（1/6、1/2、5/6），禁止几条线共用一点，禁止终点落进框内。
 4. 连线不得压过边框和文字：转折放在框外，箭头尖端停在边界上。
 5. 分组底色、图例、编号等第二层结构由第一层元素算出（包围盒 + 间隙中点），不要另写一套坐标。
 6. 文本先量后放：字号与文案定下后先估宽度，超宽就换行、缩字号或改短，不允许溢出压到相邻元素。
-7. 适配与留白按完整绘制外延算，不按中心/锚点算：ECharts graph 的 left/right/top/bottom 只适配「节点中心包围盒」，每个节点还会向四周伸出半个 symbolSize（乘适配缩放）——四边必须再预留这段外延，否则两端节点被画布裁掉；箭头、悬挑标签、图例同样计入外延。min-width 加横向滚动救不了画布内裁切。`,
+7. 适配与留白按完整绘制外延算，不按中心/锚点算：ECharts graph 的 left/right/top/bottom 只适配「节点中心包围盒」，每个节点还会向四周伸出半个 symbolSize（乘适配缩放）——四边必须再预留这段外延，否则两端节点被画布裁掉；箭头、悬挑标签、图例同样计入外延。min-width 加横向滚动救不了画布内裁切。做法：在完整外延的四角放 symbolSize:0 的透明锚点节点，让适配包围盒等于整张图的外延；渲染后用 dataToPoint 复核每个节点矩形落在画布内。
+8. 数据标签不得互相重叠或压住数值：多系列共享同一坐标点时只保留一个数值标签；标注（如「采用」）与数值标签沿垂直方向错开至少一个字高，生成后按像素核算间距。`,
       html: `### HTML 交付（用户要文件，或图需要交互时）
 - 单个自包含 HTML：内联 CSS/JS，浏览器直接打开；图表用 ECharts 等成熟库，CDN 引入。
-- 一屏一图，图题在上；主色不超过 3 种，深色文字浅底，中文排版可读。
+- 一屏一图，图题在图下方独立成段；主色不超过 3 种，深色文字浅底，中文排版可读。
+- 章节编号直接写 3.1、3.2，不加 § 等前缀符号；标题编号与正文引用一致。
 - 文末附「图表清单」，注明数据来源与口径；HTML 中不写死无法获取的真实数据。`,
       fallback: `### 降级（环境不能渲染图表时）
 - 流程/架构/时序改用 Mermaid 代码块；对比与数据改用 Markdown 表格；层级用缩进列表。
@@ -100,6 +110,7 @@ const RULES = {
 - 禁止图表与结论矛盾，禁止为凑格式堆砌无关图，禁止数据造假。
 - 图题跑到图的右侧、挤到图下，或图片只占半行，一律返工重排。
 - 图内元素被画布或容器裁切（两端显示不全），一律返工重排。
+- 公式用 Unicode 字符拼凑、未真正渲染成 LaTeX，一律返工。
 - 一句话能说清的不配图。`,
     },
   },
@@ -128,6 +139,11 @@ const RULES = {
 - Carry its title below the figure, as its own paragraph — never above it and never baked into the image.
 - Ship legend, axes and a stated basis or measure; be width-responsive, with figures that match the numbers in the text.
 - Mark assumed or illustrative data explicitly when no real data exists; never invent precise values.`,
+      math: `### Formulas: always rendered LaTeX
+1. Write formulas in LaTeX and actually render them: HTML delivery uses KaTeX/MathJax over CDN with a fallback and a visible failure notice; Markdown uses $…$ / $$…$$, degrading to a code block with a note when unsupported.
+2. Never fake formulas with Unicode super/subscript characters or raw text (D¹_{t−1}, A′_f, x²): scripts, fractions, roots, set and Greek symbols all go through LaTeX (D^{1}_{t-1}, A'_f).
+3. Wrap inline variables in inline math delimiters instead of hand-built <sub>/<sup>; use display mode for standalone formulas, with the equation number at the end of the line.
+4. Self-check after rendering: no leftover unrendered delimiters and no render errors on the page; every formula must parse (pre-validate with katex.renderToString when possible).`,
       layout: `### Chart sizing and typography (hard limits; rework if violated)
 **Size floor**
 1. Every chart container spans the full content row; never place it inside a multi-column card grid. Side by side is allowed only in HTML delivery and only at ≥520px each; Markdown body copy stays single-column (see the caption rules below).
@@ -160,18 +176,23 @@ const RULES = {
 20. Put the caption and the reading note below the figure, each as its own paragraph, with a blank line between figure and caption. Never above the figure, never baked into the image.
 21. A figure owns its paragraph: one blank line before and after. Never share a paragraph with prose — the text then sits beside or under the image, and the image no longer spans the row.
 22. Never place two figures side by side in table cells (cells cannot span the row, and on narrow screens one lands right and one below). To compare, stack them in one column, each its own paragraph.
-23. Order multiple figures as Figure 1, Figure 2, … one paragraph each; in HTML use figure + figcaption, with figcaption after the img.`,
+23. Order multiple figures as Figure 1, Figure 2, … one paragraph each; in HTML use figure + figcaption, with figcaption after the img.
+
+**Dual axes and ticks**
+24. Two y-axes must share the horizontal gridlines: set min/max/interval explicitly on both with the same number of splits so every right-axis tick lands on a left-axis gridline — never rely on the default splitNumber. Verify numerically after generation that the tick pixel positions coincide (≤0.5px apart).`,
       geometry: `### Composition geometry: no overlaps, no overflow, connectors stop on borders
 1. Repeated elements get two constants only — size and minimum gap; positions follow next = prev + size + gap. Never hand-write every coordinate: an overlap hides inside one of those typed numbers.
-2. Self-check right after generation: minimum gap between any two elements ≥ the constant, text width ≤ container width, and every element's full drawn extent (symbol half-size, arrowheads, labels included) stays inside the canvas/container. Encode it as an assertion or script that fails loudly and re-lays out — do not rely on eyeballing the render.
+2. Self-check right after generation: every coordinate is a finite number (a missing argument can pass a colour string as x/y), minimum gap between any two elements ≥ the constant, text width ≤ container width, and every element's full drawn extent (symbol half-size, arrowheads, labels included) stays inside the canvas/container. Encode it as an assertion or script that fails loudly and re-lays out — do not rely on eyeballing the render.
 3. Derive connector endpoints from the target box's x/y/w/h: enter on the left → use x; enter from the top or bottom → use y; stagger entry points (1/6, 1/2, 5/6) when several connectors share one side. Never let several arrows land on one point, and never let an endpoint fall inside the box.
 4. Connectors must not cross a border or text: put the elbow outside the box and stop the arrowhead on the border.
 5. Second-layer structure (group backgrounds, legends, numbering) is computed from first-layer elements (bounding box plus gap midpoints), never from a second set of coordinates.
 6. Measure text before placing it: with the size and copy fixed, estimate the width first; if it overflows, wrap, shrink or shorten — never let it bleed into a neighbour.
-7. Compute fit and margins from the full drawn extent, never from centers/anchors: ECharts graph left/right/top/bottom only fits the bounding box of node CENTERS, and every node still protrudes half a symbolSize (times the fit scale) on each side — reserve that overhang on all four sides or the end nodes get clipped by the canvas; arrowheads, overhanging labels and legends count toward the extent too. min-width plus horizontal scrolling cannot recover pixels clipped inside the canvas.`,
+7. Compute fit and margins from the full drawn extent, never from centers/anchors: ECharts graph left/right/top/bottom only fits the bounding box of node CENTERS, and every node still protrudes half a symbolSize (times the fit scale) on each side — reserve that overhang on all four sides or the end nodes get clipped by the canvas; arrowheads, overhanging labels and legends count toward the extent too. min-width plus horizontal scrolling cannot recover pixels clipped inside the canvas. Recipe: place transparent anchor nodes with symbolSize:0 at the four corners of the full extent so the fitted bounding box equals the whole drawing, then re-check every node rect via dataToPoint after rendering.
+8. Data labels must not overlap each other or cover values: when several series share one coordinate, keep a single value label; offset annotations (e.g. "adopted") from value labels vertically by at least one font height, and verify the pixel gap after generation.`,
       html: `### HTML delivery (the user wants a file, or the visual must be interactive)
 - One self-contained HTML file: inline CSS/JS, opens directly in a browser; charts from a mature library such as ECharts over CDN.
-- One visual per screen, title above; at most three main colors, dark text on a light background, readable CJK typography.
+- One visual per screen, caption below the figure as its own paragraph; at most three main colors, dark text on a light background, readable CJK typography.
+- Number sections plainly (3.1, 3.2) with no § or similar prefixes; keep heading numbers consistent with in-text references.
 - End with a figure index and state the data source and basis; never hard-code values that cannot be obtained.`,
       fallback: `### Fallback (when the environment cannot render charts)
 - Use Mermaid blocks for processes, architecture and sequences; Markdown tables for comparisons and data; indented lists for hierarchy.
@@ -181,6 +202,7 @@ const RULES = {
 - Contradict the conclusion, pad the answer with unrelated visuals, or fabricate data.
 - A caption that lands beside or below the image, or an image filling only half the row, is rework — lay it out again.
 - An element clipped by the canvas or container (ends cut off) is rework — lay it out again.
+- A formula faked with Unicode characters instead of rendered LaTeX is rework.
 - Draw a visual for something one sentence already explains.`,
     },
   },

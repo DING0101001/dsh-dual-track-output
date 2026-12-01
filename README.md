@@ -12,11 +12,12 @@
 | `triggers` | 命中需要出图的场景后出图：多方案横向对比、流程与时间线、层级结构、带数据的趋势或占比、五条以上清单、抽象机制示意等。 |
 | `charts` | 按内容选型：柱状图、折线图、饼图/环形图、散点图、流程图、框图、树状图、矩阵表、Markdown 表格等。 |
 | `figure` | 图题写在图的下方、单独成段，不写在图上方也不烧进图片；图例与坐标轴齐全，宽度自适应，数值与正文一致；没有真实数据时显式标注「示意/假设数据」，禁止编造精确数值。 |
-| `layout` | 图表尺寸与图文排版硬指标：容器占满整行（并排 ≥520px）、图表高度 min(60vh, 520px) 且 ≥360px、必须 ECharts 渲染并监听尺寸变化重绘、字号与 grid 预留、标题写结论、一图一结论、间距与移动端单列；图片呈现按正文列宽 100% 等比例放大、`height: auto` 不裁切、按 2× 像素导出；图与图题排版要求图题在图下方独立成段、图独占一段（前后空行）、禁止用表格并排两张图。违反即返工。 |
-| `geometry` | 构图几何：同类元素只给尺寸与最小间距两个常量、位置循环累加，生成后用断言自检间距、文本宽度与完整外延不出界；连线终点由框的 x/y/w/h 反推、多路入点错开、箭头停在边框上；分组底色等第二层结构由第一层元素算出；ECharts graph 的 left/right/top/bottom 只适配节点中心包围盒，四边须再预留半个 symbolSize×缩放的外延，否则两端节点被画布裁掉。 |
-| `html` | 需要交付文件或交互时：单个自包含 HTML，内联 CSS/JS，图表用成熟库（如 CDN 引入 ECharts），一屏一图，主色不超过三种，文末附图表明细与数据口径。 |
+| `math` | 公式一律以 LaTeX 书写并真正渲染：HTML 用 KaTeX/MathJax（CDN 引入、带回退），Markdown 用 $…$ / $$…$$；禁止 Unicode 上下标拼凑（如 D¹_{t−1}）；渲染后自检无残留定界符、每条公式可解析。 |
+| `layout` | 图表尺寸与图文排版硬指标：容器占满整行（并排 ≥520px）、图表高度 min(60vh, 520px) 且 ≥360px、必须 ECharts 渲染并监听尺寸变化重绘、字号与 grid 预留、标题写结论、一图一结论、间距与移动端单列；图片呈现按正文列宽 100% 等比例放大、`height: auto` 不裁切、按 2× 像素导出；图与图题排版要求图题在图下方独立成段、图独占一段（前后空行）、禁止用表格并排两张图；双 y 轴显式设定 min/max/interval 共用横网格线并数值验证刻度对齐。违反即返工。 |
+| `geometry` | 构图几何：同类元素只给尺寸与最小间距两个常量、位置循环累加，生成后用断言自检间距、文本宽度与完整外延不出界；连线终点由框的 x/y/w/h 反推、多路入点错开、箭头停在边框上；分组底色等第二层结构由第一层元素算出；ECharts graph 的 left/right/top/bottom 只适配节点中心包围盒，四边须再预留半个 symbolSize×缩放的外延，否则两端节点被画布裁掉；坐标必须为有限数值；用透明锚点节点把完整外延撑进适配包围盒；数据标签不互相重叠、不压数值。 |
+| `html` | 需要交付文件或交互时：单个自包含 HTML，内联 CSS/JS，图表用成熟库（如 CDN 引入 ECharts），一屏一图、图题在图下方独立成段，章节编号不加 § 前缀，主色不超过三种，文末附图表明细与数据口径。 |
 | `fallback` | 环境无法渲染图表时，改用 Mermaid 代码块、Markdown 表格、缩进列表，并主动说明这是替代版。 |
-| `redlines` | 禁止无信息增量的装饰图，禁止图表与结论矛盾，禁止堆砌无关图，禁止数据造假。 |
+| `redlines` | 禁止无信息增量的装饰图，禁止图表与结论矛盾，禁止堆砌无关图，禁止数据造假；公式未真正渲染成 LaTeX、图内元素被裁切，一律返工。 |
 
 默认文本为中文；设置 `language: en` 可切换到结构完全相同的英文版。
 
@@ -50,7 +51,7 @@ Windows 下默认路径是 `C:\Users\<用户名>\.dsh\profiles\desktop`。
 ```json
 {
   "dependencies": {
-    "dsh-dual-track-output": "github:DING0101001/dsh-dual-track-output#v1.2.0"
+    "dsh-dual-track-output": "github:DING0101001/dsh-dual-track-output#v1.3.0"
   },
   "dsh": {
     "profile": {
@@ -70,7 +71,7 @@ pnpm install
 
 ```bash
 cd ~/.dsh/profiles/desktop        # Windows: cd %USERPROFILE%\.dsh\profiles\desktop
-pnpm add github:DING0101001/dsh-dual-track-output#v1.2.0
+pnpm add github:DING0101001/dsh-dual-track-output#v1.3.0
 ```
 
 再把 `"dsh-dual-track-output"` 加进同目录 `package.json` 的 `dsh.profile.bundles`。
@@ -87,9 +88,9 @@ pnpm add github:DING0101001/dsh-dual-track-output#v1.2.0
 
 四条都通过就算成功：
 
-1. `node_modules/dsh-dual-track-output/package.json` 里 `"version": "1.2.0"`；
+1. `node_modules/dsh-dual-track-output/package.json` 里 `"version": "1.3.0"`；
 2. 在该目录跑 `npm test`，输出 `render-check: ok`；
-3. 重启后新开会话，问它「你的系统提示词里关于输出风格的段落是什么？」——应能复述标题 `## 输出风格：文字 + 可视化双轨` 以及九个小节名（`结构与顺序`、`必须出图的场景`、…、`红线`）；
+3. 重启后新开会话，问它「你的系统提示词里关于输出风格的段落是什么？」——应能复述标题 `## 输出风格：文字 + 可视化双轨` 以及十个小节名（`结构与顺序`、`必须出图的场景`、…、`红线`）；
 4. 若没出现，按「常见问题」逐条排查。
 
 ### 第 4 步：更新与卸载
@@ -112,7 +113,7 @@ profile 之间互不影响：你用的每个 profile（例如 `desktop` 和 `web
 | `npm test` 报错 | Node 版本过低 | 用 Node ≥ 20 |
 | `pnpm add` 卡住或超时 | 访问不到 github.com | 配代理，或设置 `git config --global http.proxy` |
 | 只想给某个项目用 | 本插件是 profile 级 | 给该 agent 的 preset 注册同名 `section` 覆盖（见「配置」中的 `section`） |
-| 想换版本 | 规格里带了 `#v1.2.0` | 改规格里的 tag 后 `pnpm update`；不带 tag 则跟随 `main` |
+| 想换版本 | 规格里带了 `#v1.3.0` | 改规格里的 tag 后 `pnpm update`；不带 tag 则跟随 `main` |
 
 ## 配置
 
@@ -132,6 +133,7 @@ profile 之间互不影响：你用的每个 profile（例如 `desktop` 和 `web
       triggers: true
       charts: true
       figure: true
+      math: true
       layout: true
       geometry: true
       html: true
@@ -145,7 +147,7 @@ profile 之间互不影响：你用的每个 profile（例如 `desktop` 和 `web
 | `language` | `zh` | 文本包，`zh` 或 `en`。 |
 | `order` | `9000` | 段落顺序。官方行为指导在 10000 以下，环境事实在 10000 以上。 |
 | `section` | `output:dual-track` | 注册的段落名；同名的 scoped 段落可对单个 agent 覆盖它。 |
-| `blocks.*` | `true` | 逐个开关九个规则块。 |
+| `blocks.*` | `true` | 逐个开关十个规则块。 |
 | `append` | `''` | 追加在末尾的额外规定。 |
 
 ## 实现要点
@@ -164,6 +166,7 @@ profile 之间互不影响：你用的每个 profile（例如 `desktop` 和 `web
 
 ## 更新日志
 
+- **v1.3.0**：修复了图表显示不全、公式上下标显示错误、章节编号 § 前缀、数据标签重合与双轴刻度错位的问题；公式一律以 LaTeX 渲染。
 - **v1.2.0**：修复了图表排版错误和图片显示不全的问题。
 
 ## 许可
