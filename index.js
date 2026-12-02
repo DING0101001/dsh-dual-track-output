@@ -49,7 +49,7 @@ const RULES = {
 - 没有真实数据时显式标注「示意/假设数据」，禁止编造精确数值。`,
       math: `### 公式：一律 LaTeX 渲染
 1. 公式必须以 LaTeX 书写并真正渲染：HTML 交付用 KaTeX/MathJax（CDN 引入，带加载失败回退与可见提示）；Markdown 用 $…$ / $$…$$，环境不支持时降级为代码块并说明。
-2. 禁止用 Unicode 上下标字符或裸文本拼公式（如 D¹_{t−1}、A′_f、x²）：上下标、分式、根号、集合与希腊字母一律走 LaTeX（D^{1}_{t-1}、A'_f）。
+2. 禁止用任何 Unicode 字符拼凑数学：上下标字符（¹²³₀₁₂）、撇号（′″）、带变音符的字母（ŝ、P̂、x̄ 等 hat/bar/tilde 变量）、组合变音符（U+0300–036F）与裸希腊字母都不得充当公式；一律 LaTeX（\\hat{s}、\\hat{P}、\\bar{x}、A'、D^{1}_{t-1}、\\gamma）。图表内标签无法渲染 LaTeX 时，用文字描述替代符号（如「充分度预测头」而非「ŝ 预测头」）。
 3. 正文里的变量用行内公式定界符包裹，不用 <sub>/<sup> 手拼；独立公式用 display 模式，编号（式n）放在行尾。
 4. 渲染后自检：页面无残留未渲染的定界符、无渲染报错；每条公式都能被解析（可用 katex.renderToString 预校验）。`,
       layout: `### 图表尺寸与图文排版（硬性指标，违反即返工）
@@ -102,6 +102,7 @@ const RULES = {
 - 单个自包含 HTML：内联 CSS/JS，浏览器直接打开；图表用 ECharts 等成熟库，CDN 引入。
 - 一屏一图，图题在图下方独立成段；主色不超过 3 种，深色文字浅底，中文排版可读。
 - 章节编号直接写 3.1、3.2，不加 § 等前缀符号；标题编号与正文引用一致。
+- 交付闸门：含图表或公式的 HTML，交付前必须运行随包检查器 scripts/check-html.mjs（node 执行、文件路径作参数；加 --lib 指向含 echarts/katex 的目录可启用 SSR 实测）并全部通过；任一失败必须修复后重跑，禁止只靠目测交付。
 - 文末附「图表清单」，注明数据来源与口径；HTML 中不写死无法获取的真实数据。`,
       fallback: `### 降级（环境不能渲染图表时）
 - 流程/架构/时序改用 Mermaid 代码块；对比与数据改用 Markdown 表格；层级用缩进列表。
@@ -112,6 +113,7 @@ const RULES = {
 - 图题跑到图的右侧、挤到图下，或图片只占半行，一律返工重排。
 - 图内元素被画布或容器裁切（两端显示不全），一律返工重排。
 - 公式用 Unicode 字符拼凑、未真正渲染成 LaTeX，一律返工。
+- 未过机器验收（check-html 或等价检查）的图表/公式 HTML 禁止交付。
 - 一句话能说清的不配图。`,
     },
   },
@@ -142,7 +144,7 @@ const RULES = {
 - Mark assumed or illustrative data explicitly when no real data exists; never invent precise values.`,
       math: `### Formulas: always rendered LaTeX
 1. Write formulas in LaTeX and actually render them: HTML delivery uses KaTeX/MathJax over CDN with a fallback and a visible failure notice; Markdown uses $…$ / $$…$$, degrading to a code block with a note when unsupported.
-2. Never fake formulas with Unicode super/subscript characters or raw text (D¹_{t−1}, A′_f, x²): scripts, fractions, roots, set and Greek symbols all go through LaTeX (D^{1}_{t-1}, A'_f).
+2. Never fake math with any Unicode characters: super/subscript characters (¹²³₀₁₂), primes (′″), diacritic letters (ŝ, P̂, x̄ — hat/bar/tilde variables), combining marks (U+0300–036F) and bare Greek letters are all forbidden as formulas; use LaTeX (\\hat{s}, \\hat{P}, \\bar{x}, A', D^{1}_{t-1}, \\gamma). When chart labels cannot render LaTeX, replace symbols with words (e.g. "sufficiency prediction head", not "ŝ head").
 3. Wrap inline variables in inline math delimiters instead of hand-built <sub>/<sup>; use display mode for standalone formulas, with the equation number at the end of the line.
 4. Self-check after rendering: no leftover unrendered delimiters and no render errors on the page; every formula must parse (pre-validate with katex.renderToString when possible).`,
       layout: `### Chart sizing and typography (hard limits; rework if violated)
@@ -195,6 +197,7 @@ const RULES = {
 - One self-contained HTML file: inline CSS/JS, opens directly in a browser; charts from a mature library such as ECharts over CDN.
 - One visual per screen, caption below the figure as its own paragraph; at most three main colors, dark text on a light background, readable CJK typography.
 - Number sections plainly (3.1, 3.2) with no § or similar prefixes; keep heading numbers consistent with in-text references.
+- Delivery gate: before delivering any HTML with charts or formulas, run the bundled checker scripts/check-html.mjs (node, file path as argument; add --lib pointing at a directory with echarts/katex to enable SSR measurements) and get every check green; fix and rerun on any failure — never deliver on eyeballing alone.
 - End with a figure index and state the data source and basis; never hard-code values that cannot be obtained.`,
       fallback: `### Fallback (when the environment cannot render charts)
 - Use Mermaid blocks for processes, architecture and sequences; Markdown tables for comparisons and data; indented lists for hierarchy.
@@ -205,6 +208,7 @@ const RULES = {
 - A caption that lands beside or below the image, or an image filling only half the row, is rework — lay it out again.
 - An element clipped by the canvas or container (ends cut off) is rework — lay it out again.
 - A formula faked with Unicode characters instead of rendered LaTeX is rework.
+- Never deliver a chart/formula HTML that has not passed the machine gate (check-html or an equivalent check).
 - Draw a visual for something one sentence already explains.`,
     },
   },

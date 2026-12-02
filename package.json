@@ -43,7 +43,8 @@
     "scripts/*.mjs"
   ],
   "scripts": {
-    "test": "node scripts/render-check.mjs"
+    "test": "node scripts/render-check.mjs",
+    "check:html": "node scripts/check-html.mjs"
   },
   "dsh": {
     "bundle": {
