@@ -30,7 +30,8 @@ const RULES = {
 2. 文字负责结论、推理与解释；可视化负责承载结构、对比、流程与数据，二者互补而不重复。
 3. 需要配图时，图放在相关论述之后，按图1、图2…编号，正文用「（见图1）」引用。
 4. 每张图后用 1–2 句说明读图要点，只讲这张图带来的新增信息；说明另起一段，与图之间空一行（见「图表尺寸与图文排版」里的图题规则）。
-5. 结尾给出小结或下一步行动建议。`,
+5. 结尾给出小结或下一步行动建议。
+6. 章节编号与引用直接写 3.1、第 6 节，任何输出（对话回复、Markdown 文件、HTML）都不加 § 等前缀符号。`,
       triggers: `### 必须出图的场景（命中其一即出图）
 - 多个对象、多个方案的横向对比，或优缺点矩阵。
 - 流程、步骤、时间线、因果链、决策树。
@@ -50,7 +51,7 @@ const RULES = {
       math: `### 公式：一律 LaTeX 渲染
 1. 公式必须以 LaTeX 书写并真正渲染：HTML 交付用 KaTeX/MathJax（CDN 引入，带加载失败回退与可见提示）；Markdown 用 $…$ / $$…$$，环境不支持时降级为代码块并说明。
 2. 禁止用任何 Unicode 字符拼凑数学：上下标字符（¹²³₀₁₂）、撇号（′″）、带变音符的字母（ŝ、P̂、x̄ 等 hat/bar/tilde 变量）、组合变音符（U+0300–036F）与裸希腊字母都不得充当公式；一律 LaTeX（\\hat{s}、\\hat{P}、\\bar{x}、A'、D^{1}_{t-1}、\\gamma）。图表内标签无法渲染 LaTeX 时，用文字描述替代符号（如「充分度预测头」而非「ŝ 预测头」）。
-3. 正文里的变量用行内公式定界符包裹，不用 <sub>/<sup> 手拼；独立公式用 display 模式，编号（式n）放在行尾。
+3. 正文、标题、表格、列表里的变量与希腊字母一律用行内公式定界符包裹（$\\hat{s}$、$\\gamma$），不用 <sub>/<sup> 手拼，也不留 ŝ/γ 等原字符；独立公式用 display 模式，编号（式n）放在行尾。Mermaid 与图表标签无法渲染 LaTeX，用文字描述替代符号；代码块内的标识符（如 s_hat）不受限。
 4. 渲染后自检：页面无残留未渲染的定界符、无渲染报错；每条公式都能被解析（可用 katex.renderToString 预校验）。`,
       layout: `### 图表尺寸与图文排版（硬性指标，违反即返工）
 **尺寸底线**
@@ -102,7 +103,7 @@ const RULES = {
 - 单个自包含 HTML：内联 CSS/JS，浏览器直接打开；图表用 ECharts 等成熟库，CDN 引入。
 - 一屏一图，图题在图下方独立成段；主色不超过 3 种，深色文字浅底，中文排版可读。
 - 章节编号直接写 3.1、3.2，不加 § 等前缀符号；标题编号与正文引用一致。
-- 交付闸门：含图表或公式的 HTML，交付前必须运行随包检查器 scripts/check-html.mjs（node 执行、文件路径作参数；加 --lib 指向含 echarts/katex 的目录可启用 SSR 实测）并全部通过；任一失败必须修复后重跑，禁止只靠目测交付。
+- 交付闸门：含图表或公式的 HTML 或 Markdown 交付文件，交付前必须运行随包检查器 scripts/check-html.mjs（node 执行、文件路径作参数，支持 .html/.md；加 --lib 指向含 echarts/katex 的目录可启用 SSR 实测与公式解析）并全部通过；任一失败必须修复后重跑，禁止只靠目测交付。
 - 文末附「图表清单」，注明数据来源与口径；HTML 中不写死无法获取的真实数据。`,
       fallback: `### 降级（环境不能渲染图表时）
 - 流程/架构/时序改用 Mermaid 代码块；对比与数据改用 Markdown 表格；层级用缩进列表。
@@ -113,7 +114,7 @@ const RULES = {
 - 图题跑到图的右侧、挤到图下，或图片只占半行，一律返工重排。
 - 图内元素被画布或容器裁切（两端显示不全），一律返工重排。
 - 公式用 Unicode 字符拼凑、未真正渲染成 LaTeX，一律返工。
-- 未过机器验收（check-html 或等价检查）的图表/公式 HTML 禁止交付。
+- 未过机器验收（check-html 或等价检查）的图表/公式 HTML 或 Markdown 禁止交付。
 - 一句话能说清的不配图。`,
     },
   },
@@ -125,7 +126,8 @@ const RULES = {
 2. Text carries conclusions, reasoning and explanation; visuals carry structure, comparison, process and data. They complement each other and never repeat.
 3. When a visual is needed, place it after the discussion it belongs to, number it (Figure 1, Figure 2, …), and refer to it in the text as "(see Figure 1)".
 4. Follow each visual with 1–2 sentences on what to read in it, covering only what that visual adds; the note starts its own paragraph, one blank line below the figure (see the caption rules in Chart sizing and typography).
-5. Close with a summary or the next actions.`,
+5. Close with a summary or the next actions.
+6. Number and reference sections plainly (3.1, Section 6) in every output — chat replies, Markdown files and HTML alike; never prefix them with § or similar symbols.`,
       triggers: `### Visuals are required when any of these applies
 - Comparing several objects or options, or a pros/cons matrix.
 - A process, procedure, timeline, causal chain or decision tree.
@@ -145,7 +147,7 @@ const RULES = {
       math: `### Formulas: always rendered LaTeX
 1. Write formulas in LaTeX and actually render them: HTML delivery uses KaTeX/MathJax over CDN with a fallback and a visible failure notice; Markdown uses $…$ / $$…$$, degrading to a code block with a note when unsupported.
 2. Never fake math with any Unicode characters: super/subscript characters (¹²³₀₁₂), primes (′″), diacritic letters (ŝ, P̂, x̄ — hat/bar/tilde variables), combining marks (U+0300–036F) and bare Greek letters are all forbidden as formulas; use LaTeX (\\hat{s}, \\hat{P}, \\bar{x}, A', D^{1}_{t-1}, \\gamma). When chart labels cannot render LaTeX, replace symbols with words (e.g. "sufficiency prediction head", not "ŝ head").
-3. Wrap inline variables in inline math delimiters instead of hand-built <sub>/<sup>; use display mode for standalone formulas, with the equation number at the end of the line.
+3. Wrap variables and Greek letters in prose, headings, tables and lists in inline math delimiters ($\\hat{s}$, $\\gamma$) — never hand-built <sub>/<sup>, never leave raw ŝ/γ characters; use display mode for standalone formulas with the equation number at the end. Mermaid and chart labels cannot render LaTeX: replace symbols with words; identifiers inside code blocks (s_hat) are exempt.
 4. Self-check after rendering: no leftover unrendered delimiters and no render errors on the page; every formula must parse (pre-validate with katex.renderToString when possible).`,
       layout: `### Chart sizing and typography (hard limits; rework if violated)
 **Size floor**
@@ -197,7 +199,7 @@ const RULES = {
 - One self-contained HTML file: inline CSS/JS, opens directly in a browser; charts from a mature library such as ECharts over CDN.
 - One visual per screen, caption below the figure as its own paragraph; at most three main colors, dark text on a light background, readable CJK typography.
 - Number sections plainly (3.1, 3.2) with no § or similar prefixes; keep heading numbers consistent with in-text references.
-- Delivery gate: before delivering any HTML with charts or formulas, run the bundled checker scripts/check-html.mjs (node, file path as argument; add --lib pointing at a directory with echarts/katex to enable SSR measurements) and get every check green; fix and rerun on any failure — never deliver on eyeballing alone.
+- Delivery gate: before delivering any HTML or Markdown file with charts or formulas, run the bundled checker scripts/check-html.mjs (node, file path as argument, supports .html/.md; add --lib pointing at a directory with echarts/katex to enable SSR measurements and formula parsing) and get every check green; fix and rerun on any failure — never deliver on eyeballing alone.
 - End with a figure index and state the data source and basis; never hard-code values that cannot be obtained.`,
       fallback: `### Fallback (when the environment cannot render charts)
 - Use Mermaid blocks for processes, architecture and sequences; Markdown tables for comparisons and data; indented lists for hierarchy.
@@ -208,7 +210,7 @@ const RULES = {
 - A caption that lands beside or below the image, or an image filling only half the row, is rework — lay it out again.
 - An element clipped by the canvas or container (ends cut off) is rework — lay it out again.
 - A formula faked with Unicode characters instead of rendered LaTeX is rework.
-- Never deliver a chart/formula HTML that has not passed the machine gate (check-html or an equivalent check).
+- Never deliver a chart/formula HTML or Markdown file that has not passed the machine gate (check-html or an equivalent check).
 - Draw a visual for something one sentence already explains.`,
     },
   },
